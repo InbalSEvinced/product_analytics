@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mobile Products Dashboard | Evinced</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --primary: #6D28D9; --primary-dark: #4C1D95;
+      --bg: #F1F5F9; --card: #FFFFFF; --border: #E2E8F0;
+      --text: #1E293B; --muted: #64748B; --faint: #94A3B8;
+      --green: #10B981; --amber: #F59E0B; --red: #EF4444;
+      --blue: #3B82F6; --indigo: #4F46E5; --teal: #0D9488;
+    }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); font-size: 13px; }
+    .header { background: linear-gradient(135deg, #3B0764, #6D28D9 60%, #7C3AED); color:#fff; padding:14px 24px; display:flex; align-items:center; justify-content:space-between; box-shadow:0 2px 10px rgba(0,0,0,0.25); }
+    .header-left { display:flex; align-items:center; gap:14px; }
+    .header-icon { font-size:28px; }
+    .header-title { font-size:17px; font-weight:700; letter-spacing:-0.3px; }
+    .header-sub { font-size:11px; opacity:0.7; margin-top:1px; }
+    .header-pill { background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.25); border-radius:20px; padding:4px 12px; font-size:11px; font-weight:500; }
+    .header-pill.green { background:rgba(16,185,129,0.25); border-color:rgba(16,185,129,0.4); }
+    .status-bar { background:#3B0764; padding:5px 24px; display:flex; justify-content:flex-end; gap:20px; font-size:10px; color:rgba(255,255,255,0.55); }
+    .dot { display:inline-block; width:6px; height:6px; border-radius:50%; margin-right:5px; vertical-align:middle; }
+    .dot-live { background:#10B981; animation:pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+    .main { padding:18px 24px; max-width:1680px; margin:0 auto; }
+    .note-bar { background:#EFF6FF; border:1px solid #BFDBFE; border-radius:8px; padding:8px 14px; margin-bottom:16px; font-size:11px; color:#1E40AF; }
+    .filters-card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px 18px; margin-bottom:18px; box-shadow:0 1px 4px rgba(0,0,0,0.05); }
+    .filters-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+    .filters-label { font-size:10px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.6px; }
+    .btn-reset { font-size:11px; color:var(--primary); background:none; border:none; cursor:pointer; font-family:inherit; }
+    .filters-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; }
+    .fg label { display:block; font-size:10px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.4px; margin-bottom:4px; }
+    .fg select { width:100%; padding:6px 24px 6px 9px; border:1px solid var(--border); border-radius:6px; font-size:12px; color:var(--text); background:#FAFAFA; font-family:inherit; outline:none; appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2394A3B8'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 8px center; }
+    .fg select:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(109,40,217,0.1); }
+    .kpi-row { display:grid; grid-template-columns:repeat(8,1fr); gap:12px; margin-bottom:18px; }
+    .kpi { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px 16px; box-shadow:0 1px 4px rgba(0,0,0,0.05); position:relative; overflow:hidden; }
+    .kpi::after { content:''; position:absolute; top:0;left:0;right:0;height:3px; }
+    .kpi.c-purple::after { background:var(--primary); } .kpi.c-blue::after { background:var(--blue); }
+    .kpi.c-teal::after { background:var(--teal); }     .kpi.c-indigo::after { background:var(--indigo); }
+    .kpi.c-amber::after { background:var(--amber); }   .kpi.c-red::after { background:var(--red); }
+    .kpi.c-green::after { background:var(--green); }   .kpi.c-violet::after { background:#7C3AED; }
+    .kpi-label { font-size:10px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.4px; margin-bottom:8px; }
+    .kpi-val { font-size:28px; font-weight:800; color:var(--text); line-height:1; margin-bottom:5px; letter-spacing:-0.5px; }
+    .kpi-sub { font-size:10px; color:var(--faint); }
+    .charts-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:18px; }
+    .chart-card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:14px 16px; box-shadow:0 1px 4px rgba(0,0,0,0.05); }
+    .chart-header { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:12px; }
+    .chart-title { font-size:13px; font-weight:600; }
+    .chart-source { font-size:9px; color:var(--faint); background:#F8FAFC; border:1px solid var(--border); padding:2px 7px; border-radius:8px; margin-top:2px; display:inline-block; }
+    .chart-wrap { height:170px; position:relative; }
+    .table-card { background:var(--card); border:1px solid var(--border); border-radius:10px; box-shadow:0 1px 4px rgba(0,0,0,0.05); overflow:hidden; }
+    .table-header { display:flex; align-items:center; justify-content:space-between; padding:14px 18px; border-bottom:1px solid var(--border); }
+    .table-title { font-size:14px; font-weight:600; }
+    .table-controls { display:flex; align-items:center; gap:10px; }
+    .btn-export { padding:6px 14px; background:white; border:1px solid var(--border); border-radius:6px; font-size:11px; cursor:pointer; font-family:inherit; }
+    .table-scroll { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:11.5px; white-space:nowrap; }
+    thead th { background:#F8FAFC; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:0.4px; font-size:9.5px; padding:9px 12px; text-align:left; border-bottom:1px solid var(--border); cursor:pointer; user-select:none; }
+    thead th:hover { background:#EFF6FF; color:var(--primary); }
+    tbody tr { border-bottom:1px solid #F1F5F9; transition:background .1s; }
+    tbody tr:hover { background:#FAFBFF; } tbody tr:last-child { border-bottom:none; }
+    td { padding:9px 12px; }
+    td.mono { font-family:monospace; font-size:10px; color:var(--muted); }
+    td.num { font-variant-numeric:tabular-nums; font-weight:600; }
+    td.num-muted { font-variant-numeric:tabular-nums; color:var(--muted); }
+    td.center { text-align:center; }
+    .badge { display:inline-block; padding:2px 7px; border-radius:9px; font-size:10px; font-weight:600; }
+    .b-mfa { background:#EDE9FE; color:#5B21B6; } .b-sdk { background:#DBEAFE; color:#1D4ED8; }
+    .b-ios { background:#F0FDF4; color:#15803D; } .b-android { background:#FFF7ED; color:#C2410C; }
+    .b-none { color:#CBD5E1; font-size:12px; }
+    .table-footer { display:flex; align-items:center; justify-content:space-between; padding:10px 18px; border-top:1px solid var(--border); }
+    .page-info { font-size:11px; color:var(--muted); }
+    .pag { display:flex; gap:4px; }
+    .pag-btn { padding:4px 9px; border:1px solid var(--border); border-radius:5px; font-size:11px; cursor:pointer; background:white; font-family:inherit; }
+    .pag-btn:hover { background:#F8FAFC; } .pag-btn.active { background:var(--primary); color:white; border-color:var(--primary); }
+    @media(max-width:1400px) { .kpi-row{grid-template-columns:repeat(4,1fr)} .charts-grid{grid-template-columns:repeat(2,1fr)} }
+    @media(max-width:900px) { .filters-grid{grid-template-columns:repeat(3,1fr)} }
+  </style>
+</head>
+<body>
+<header class="header">
+  <div class="header-left">
+    <div class="header-icon">📱</div>
+    <div>
+      <div class="header-title">Mobile Products Dashboard</div>
+      <div class="header-sub">Mobile SDK · Mobile MFA &nbsp;·&nbsp; Usage · Adoption · Business Context</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center">
+    <div class="header-pill">Evinced Analytics</div>
+    <div class="header-pill green">● Live — Coralogix + HubSpot</div>
+  </div>
+</header>
+<div class="status-bar">
+  <span><span class="dot dot-live"></span>Coralogix: last refreshed now</span>
+  <span><span class="dot dot-live"></span>HubSpot: live — MFA/Mobile tickets · deals</span>
+  <span><span class="dot dot-live"></span>Users: email (MFA) · service account (SDK)</span>
+  <span style="color:rgba(255,255,255,0.4)">Data window: last 14 days · prod only</span>
+</div>
+
+<div class="main">
+  <div class="note-bar">
+    ℹ️ <strong>Live data from Coralogix + HubSpot.</strong> Last 14 days · production events only.
+    <strong>35 active tenants</strong> · <strong>154 active users</strong> (email for MFA, service account for SDK) · <strong>206,848 total scans</strong>.
+    New Tenant = HubSpot deals with MFA/Mobile in name, closed this month ·
+    Renewal = MFA/Mobile/All Products deal, end date Apr–May 2026 ·
+    Support Tickets = tickets with "MFA" or "Mobile" in subject.
+  </div>
+
+  <!-- FILTERS -->
+  <div class="filters-card">
+    <div class="filters-header">
+      <span class="filters-label">⚙ Filters</span>
+      <button class="btn-reset" onclick="resetFilters()">↺ Reset all</button>
+    </div>
+    <div class="filters-grid">
+      <div class="fg"><label>Product Type</label>
+        <select id="f-product" onchange="applyFilters()">
+          <option value="all">All Products</option>
+          <option value="mfa">Mobile MFA</option>
+          <option value="sdk">Mobile SDK</option>
+        </select></div>
+      <div class="fg"><label>Tenant Name</label>
+        <select id="f-tenant" onchange="applyFilters()">
+          <option value="">All Tenants</option>
+          <option value="Amazon Blink">Amazon Blink</option>
+<option value="American Airlines">American Airlines</option>
+<option value="Auticon">Auticon</option>
+<option value="BECU">BECU</option>
+<option value="Bank of Ireland">Bank of Ireland</option>
+<option value="Bell Media">Bell Media</option>
+<option value="Booking">Booking</option>
+<option value="Canal Plus">Canal Plus</option>
+<option value="Capital One">Capital One</option>
+<option value="Charter">Charter</option>
+<option value="Chewy">Chewy</option>
+<option value="Cigna">Cigna</option>
+<option value="Collective Health">Collective Health</option>
+<option value="Comcast">Comcast</option>
+<option value="Costco">Costco</option>
+<option value="CreditOne">CreditOne</option>
+<option value="Evinced Demo Account">Evinced Demo Account</option>
+<option value="Evinced Dev Team">Evinced Dev Team</option>
+<option value="Evinced Support">Evinced Support</option>
+<option value="Expedia Group">Expedia Group</option>
+<option value="Fidelity Investments">Fidelity Investments</option>
+<option value="GD">GD</option>
+<option value="HCAHealthcare">HCAHealthcare</option>
+<option value="Huntington Bank">Huntington Bank</option>
+<option value="Lufthansa">Lufthansa</option>
+<option value="Maximus">Maximus</option>
+<option value="Microsoft">Microsoft</option>
+<option value="NatWest">NatWest</option>
+<option value="Pinterest">Pinterest</option>
+<option value="Progressive">Progressive</option>
+<option value="SAP">SAP</option>
+<option value="Sainsburys">Sainsburys</option>
+<option value="Sky UK">Sky UK</option>
+<option value="Subway">Subway</option>
+<option value="TakeHomeTests">TakeHomeTests</option>
+        </select></div>
+      <div class="fg"><label>SDK Type</label>
+        <select id="f-sdktype" onchange="applyFilters()">
+          <option value="">All SDK Types</option>
+          <option value="APPIUM_JAVA_SDK">APPIUM_JAVA_SDK</option>
+<option value="APPIUM_PYTHON_SDK">APPIUM_PYTHON_SDK</option>
+<option value="ESPRESSO_SDK">ESPRESSO_SDK</option>
+<option value="MCP_SERVER_MOBILE">MCP_SERVER_MOBILE</option>
+<option value="MFA">MFA</option>
+<option value="WDIO_MOBILE_SDK">WDIO_MOBILE_SDK</option>
+<option value="XCUISDK">XCUISDK</option>
+<option value="XCUI_SDK">XCUI_SDK</option>
+        </select></div>
+      <div class="fg"><label>SDK Version</label>
+        <select id="f-sdkver" onchange="applyFilters()">
+          <option value="">All Versions</option>
+          <option value="0.1.14">0.1.14</option>
+<option value="0.1.15">0.1.15</option>
+<option value="0.1.15-rc2">0.1.15-rc2</option>
+<option value="0.1.5">0.1.5</option>
+<option value="1.14.0">1.14.0</option>
+<option value="1.24.0">1.24.0</option>
+<option value="1.24.0rc2">1.24.0rc2</option>
+<option value="1.24.0rc3">1.24.0rc3</option>
+<option value="1.26.0">1.26.0</option>
+<option value="1.27.0">1.27.0</option>
+<option value="1.28.0">1.28.0</option>
+<option value="1.28.1-rc.4">1.28.1-rc.4</option>
+<option value="1.29.0">1.29.0</option>
+<option value="1.31.0">1.31.0</option>
+<option value="1.32.0">1.32.0</option>
+<option value="1.32.1">1.32.1</option>
+<option value="1.37.0">1.37.0</option>
+<option value="1.38.0">1.38.0</option>
+<option value="1.40.0">1.40.0</option>
+<option value="1.40.0_RC1_MOB-16748-dynamic-fonts-tests">1.40.0_RC1_MOB-16748-dynamic-fonts-tests</option>
+<option value="1.40.0_RC1_MOB-16748-dynamic-fonts-tests_PR_404">1.40.0_RC1_MOB-16748-dynamic-fonts-tests_PR_404</option>
+<option value="1.40.0_RC1_MOB-16748_fix_dynamic_fonts">1.40.0_RC1_MOB-16748_fix_dynamic_fonts</option>
+<option value="1.40.0_RC1_MOB-16748_fix_dynamic_fonts_PR_406">1.40.0_RC1_MOB-16748_fix_dynamic_fonts_PR_406</option>
+<option value="1.41.0_RC11">1.41.0_RC11</option>
+<option value="1.41.0_RC12">1.41.0_RC12</option>
+<option value="1.41.0_RC12_PR_400">1.41.0_RC12_PR_400</option>
+<option value="1.41.0_RC13">1.41.0_RC13</option>
+<option value="1.41.0_RC13_PR_400">1.41.0_RC13_PR_400</option>
+<option value="1.41.0_RC14">1.41.0_RC14</option>
+<option value="1.41.0_RC14_PR_400">1.41.0_RC14_PR_400</option>
+<option value="1.41.0_RC15">1.41.0_RC15</option>
+<option value="1.41.0_RC15_PR_400">1.41.0_RC15_PR_400</option>
+<option value="1.41.0_RC16">1.41.0_RC16</option>
+<option value="1.41.0_RC16_PR_400">1.41.0_RC16_PR_400</option>
+<option value="8.1.1">8.1.1</option>
+<option value="8.2.0">8.2.0</option>
+<option value="8.2.1">8.2.1</option>
+<option value="8.3.1">8.3.1</option>
+<option value="9.0.0">9.0.0</option>
+<option value="9.0.1">9.0.1</option>
+<option value="9.0.2">9.0.2</option>
+<option value="9.1.0">9.1.0</option>
+<option value="9.1.1">9.1.1</option>
+<option value="9.1.1-test.gil">9.1.1-test.gil</option>
+<option value="9.1.1-test.gil-10">9.1.1-test.gil-10</option>
+<option value="9.1.1-test.gil-2">9.1.1-test.gil-2</option>
+<option value="9.1.1-test.gil-3">9.1.1-test.gil-3</option>
+<option value="9.1.1-test.gil-4">9.1.1-test.gil-4</option>
+<option value="9.1.1-test.gil-7">9.1.1-test.gil-7</option>
+<option value="9.1.1-test.gil-8">9.1.1-test.gil-8</option>
+<option value="dev">dev</option>
+        </select></div>
+      <div class="fg"><label>Platform</label>
+        <select id="f-platform" onchange="applyFilters()">
+          <option value="">All Platforms</option>
+          <option value="ios">iOS</option>
+          <option value="android">Android</option>
+        </select></div>
+    </div>
+  </div>
+
+  <!-- KPIs: Tenants | Users | Scans | Avg Issues | Avg Critical | New Tenants | Upcoming Renewals | Support Tickets (current month) -->
+  <div class="kpi-row">
+    <div class="kpi c-blue">
+      <div class="kpi-label">Active Tenants (14d)</div>
+      <div class="kpi-val" id="k-tenants">—</div>
+      <div class="kpi-sub" id="k-tenants-sub">of 35 total</div>
+    </div>
+    <div class="kpi c-teal">
+      <div class="kpi-label">Active Users (14d)</div>
+      <div class="kpi-val" id="k-users">—</div>
+      <div class="kpi-sub" id="k-users-sub">email + service account</div>
+    </div>
+    <div class="kpi c-indigo">
+      <div class="kpi-label">Total Scans</div>
+      <div class="kpi-val" id="k-scans">—</div>
+      <div class="kpi-sub" id="k-scans-sub">last 14 days</div>
+    </div>
+    <div class="kpi c-amber">
+      <div class="kpi-label">Avg Issues / Scan</div>
+      <div class="kpi-val" id="k-issues">—</div>
+      <div class="kpi-sub" id="k-issues-sub">total issues</div>
+    </div>
+    <div class="kpi c-red">
+      <div class="kpi-label">Avg Critical / Scan</div>
+      <div class="kpi-val" id="k-crit">—</div>
+      <div class="kpi-sub" id="k-crit-sub">total critical</div>
+    </div>
+    <div class="kpi c-green">
+      <div class="kpi-label">New Tenants</div>
+      <div class="kpi-val" id="k-new">1</div>
+      <div class="kpi-sub">MFA/Mobile deal · this month</div>
+    </div>
+    <div class="kpi c-violet">
+      <div class="kpi-label" style="position:relative">Upcoming Renewals
+        <span style="position:absolute;top:0;right:-4px;background:#F59E0B;width:7px;height:7px;border-radius:50%"></span>
+      </div>
+      <div class="kpi-val" id="k-renewals">1</div>
+      <div class="kpi-sub">MFA/Mobile deal · Apr–May 2026</div>
+    </div>
+    <div class="kpi c-purple">
+      <div class="kpi-label">Support Tickets</div>
+      <div class="kpi-val" id="k-tickets">2</div>
+      <div class="kpi-sub">MFA/Mobile subject · this month</div>
+    </div>
+  </div>
+
+  <!-- CHARTS -->
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-header"><div>
+        <div class="chart-title">Active Tenants — April</div>
+        <span class="chart-source">Coralogix · TIER_ARCHIVE · Apr 1–15 · by tenantName</span>
+      </div></div>
+      <div class="chart-wrap"><canvas id="ch-tenants"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header"><div>
+        <div class="chart-title">Support Tickets by Type — Apr 2026</div>
+        <span class="chart-source">HubSpot · MFA/Mobile subject · current month</span>
+      </div></div>
+      <div class="chart-wrap"><canvas id="ch-tickets"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header"><div>
+        <div class="chart-title">Total Scans — April</div>
+        <span class="chart-source">Coralogix · Apr 1–15</span>
+      </div></div>
+      <div class="chart-wrap"><canvas id="ch-scans"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header"><div>
+        <div class="chart-title">Active Users — April</div>
+        <span class="chart-source">Coralogix · Apr 1–15 · email (MFA) + SA (SDK)</span>
+      </div></div>
+      <div class="chart-wrap"><canvas id="ch-users"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header"><div>
+        <div class="chart-title">Avg Issues per Scan</div>
+        <span class="chart-source">Coralogix · sum(totalIssues)/count(*)</span>
+      </div></div>
+      <div class="chart-wrap"><canvas id="ch-issues"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-header"><div>
+        <div class="chart-title">SDK Type Breakdown</div>
+        <span class="chart-source">Coralogix · sdkType distribution</span>
+      </div></div>
+      <div class="chart-wrap"><canvas id="ch-sdk"></canvas></div>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="table-card">
+    <div class="table-header">
+      <div class="table-title">Detail by User · Tenant · SDK</div>
+      <div class="table-controls">
+        <span style="font-size:11px;color:var(--muted)" id="tbl-count">— rows</span>
+        <button class="btn-export" onclick="exportCSV()">↓ Export CSV</button>
+      </div>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr>
+          <th onclick="setSort('user_id')">User (Email / SA)</th>
+          <th onclick="setSort('tenantName')">Tenant ↕</th>
+          <th>Product</th>
+          <th>SDK Type</th>
+          <th>SDK Variant</th>
+          <th>SDK Version</th>
+          <th>Platform</th>
+          <th onclick="setSort('scans')">Total Scans ↕</th>
+          <th onclick="setSort('total_issues')">Total Issues ↕</th>
+          <th onclick="setSort('critical_issues')">Critical Issues ↕</th>
+          <th onclick="setSort('avg_issues')">Avg Issues/Scan ↕</th>
+          <th onclick="setSort('avg_crit')">Avg Crit/Scan ↕</th>
+          <th class="center">Active Users</th>
+          <th class="center">New Tenant</th>
+          <th class="center">Renewal</th>
+          <th class="center">Support Tickets</th>
+        </tr></thead>
+        <tbody id="tbl-body"></tbody>
+      </table>
+    </div>
+    <div class="table-footer">
+      <span class="page-info" id="tbl-info">—</span>
+      <div class="pag" id="tbl-pag"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────
+const RAW_ROWS   = [{"tenantName": "Sky UK", "email": null, "serviceAccountId": "60ab2d2e-41be-429e-8fc4-5d40bee5fd1b", "sdkType": "ESPRESSO_SDK", "sdkVariant": null, "sdkVersion": "1.32.0", "platformName": "Android", "scans": 85273, "total_issues": 156107, "critical_issues": 7830}, {"tenantName": "NatWest", "email": null, "serviceAccountId": "3fedddc4-0226-4657-9802-0d0f4fd2c11c", "sdkType": "WDIO_MOBILE_SDK", "sdkVariant": "UiAutomator2", "sdkVersion": "1.27.0", "platformName": "Android", "scans": 27980, "total_issues": 15325, "critical_issues": 13}, {"tenantName": "NatWest", "email": null, "serviceAccountId": "3fedddc4-0226-4657-9802-0d0f4fd2c11c", "sdkType": "WDIO_MOBILE_SDK", "sdkVariant": "XCUITest", "sdkVersion": "1.27.0", "platformName": "iOS", "scans": 25638, "total_issues": 284, "critical_issues": 0}, {"tenantName": "GD", "email": null, "serviceAccountId": "6e143f73-586c-420b-bb47-31a1c7015439", "sdkType": "XCUISDK", "sdkVariant": null, "sdkVersion": "1.14.0", "platformName": "iOS", "scans": 12122, "total_issues": 24244, "critical_issues": 12122}, {"tenantName": "Capital One", "email": null, "serviceAccountId": "0a501b7c-fb75-4831-8b83-818fd41f3d56", "sdkType": "ESPRESSO_SDK", "sdkVariant": null, "sdkVersion": "1.31.0", "platformName": "Android", "scans": 6944, "total_issues": 0, "critical_issues": 0}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "WDIO_MOBILE_SDK", "sdkVariant": "UIAutomator2", "sdkVersion": "1.29.0", "platformName": "Android", "scans": 6335, "total_issues": 86927, "critical_issues": 8825}, {"tenantName": "Subway", "email": null, "serviceAccountId": "208a3485-5ee7-4185-8c1e-8065c4cd17c6", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UiAutomator2", "sdkVersion": "1.40.0", "platformName": "Android", "scans": 4710, "total_issues": 94406, "critical_issues": 1040}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "WDIO_MOBILE_SDK", "sdkVariant": "UIAutomator2", "sdkVersion": "1.28.1-rc.4", "platformName": "Android", "scans": 4157, "total_issues": 53044, "critical_issues": 5453}, {"tenantName": "Subway", "email": null, "serviceAccountId": "208a3485-5ee7-4185-8c1e-8065c4cd17c6", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "XCUITest", "sdkVersion": "1.40.0", "platformName": "iOS", "scans": 3967, "total_issues": 22324, "critical_issues": 985}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "WDIO_MOBILE_SDK", "sdkVariant": "UIAutomator2", "sdkVersion": "1.28.0", "platformName": "Android", "scans": 3872, "total_issues": 52231, "critical_issues": 5412}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "WDIO_MOBILE_SDK", "sdkVariant": "XCUITest", "sdkVersion": "1.29.0", "platformName": "iOS", "scans": 3860, "total_issues": 27960, "critical_issues": 1883}, {"tenantName": "Expedia Group", "email": null, "serviceAccountId": "56cb6363-ce23-4077-93e9-a8912216e76f", "sdkType": "ESPRESSO_SDK", "sdkVariant": null, "sdkVersion": "1.32.0", "platformName": "Android", "scans": 2567, "total_issues": 4561, "critical_issues": 120}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "XCUI_SDK", "sdkVariant": null, "sdkVersion": "1.32.1", "platformName": "iOS", "scans": 2295, "total_issues": 8086, "critical_issues": 625}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "WDIO_MOBILE_SDK", "sdkVariant": "XCUITest", "sdkVersion": "1.28.1-rc.4", "platformName": "iOS", "scans": 2123, "total_issues": 16481, "critical_issues": 1127}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "WDIO_MOBILE_SDK", "sdkVariant": "XCUITest", "sdkVersion": "1.28.0", "platformName": "iOS", "scans": 1981, "total_issues": 16030, "critical_issues": 1368}, {"tenantName": "NatWest", "email": null, "serviceAccountId": "3fedddc4-0226-4657-9802-0d0f4fd2c11c", "sdkType": "WDIO_MOBILE_SDK", "sdkVariant": "XCUITest", "sdkVersion": "1.29.0", "platformName": "iOS", "scans": 1440, "total_issues": 187, "critical_issues": 0}, {"tenantName": "NatWest", "email": null, "serviceAccountId": "3fedddc4-0226-4657-9802-0d0f4fd2c11c", "sdkType": "WDIO_MOBILE_SDK", "sdkVariant": "UiAutomator2", "sdkVersion": "1.29.0", "platformName": "Android", "scans": 1440, "total_issues": 626, "critical_issues": 0}, {"tenantName": "GD", "email": null, "serviceAccountId": "6e143f73-586c-420b-bb47-31a1c7015439", "sdkType": "XCUI_SDK", "sdkVariant": null, "sdkVersion": "1.32.1", "platformName": "iOS", "scans": 1003, "total_issues": 7796, "critical_issues": 656}, {"tenantName": "Capital One", "email": null, "serviceAccountId": "0a501b7c-fb75-4831-8b83-818fd41f3d56", "sdkType": "XCUI_SDK", "sdkVariant": null, "sdkVersion": "1.32.1", "platformName": "iOS", "scans": 722, "total_issues": 251, "critical_issues": 27}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "922eff48-df42-cd03-0d83-8f1b7efc2f5a", "sdkType": "APPIUM_PYTHON_SDK", "sdkVariant": "UIAutomator2", "sdkVersion": "1.24.0rc2", "platformName": "Android", "scans": 564, "total_issues": 3333, "critical_issues": 343}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UIAutomator2", "sdkVersion": "1.41.0_RC11", "platformName": "Android", "scans": 492, "total_issues": 2602, "critical_issues": 721}, {"tenantName": "Lufthansa", "email": null, "serviceAccountId": "cfbdd4e0-f5d0-4b82-ae8e-c378b35b3825", "sdkType": "XCUI_SDK", "sdkVariant": null, "sdkVersion": "1.32.1", "platformName": "iOS", "scans": 475, "total_issues": 529, "critical_issues": 77}, {"tenantName": "Charter", "email": "jaidynn.fohr@charter.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 278, "total_issues": 5414, "critical_issues": 1848}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "922eff48-df42-cd03-0d83-8f1b7efc2f5a", "sdkType": "APPIUM_PYTHON_SDK", "sdkVariant": "UIAutomator2", "sdkVersion": "1.24.0", "platformName": "Android", "scans": 275, "total_issues": 1881, "critical_issues": 381}, {"tenantName": "Comcast", "email": null, "serviceAccountId": "82960d2c-7ecb-4f76-947d-330ee896f7b5", "sdkType": "ESPRESSO_SDK", "sdkVariant": null, "sdkVersion": "1.32.0", "platformName": "Android", "scans": 242, "total_issues": 847, "critical_issues": 93}, {"tenantName": null, "email": null, "serviceAccountId": "6e143f73-586c-420b-bb47-31a1c7015439", "sdkType": "XCUISDK", "sdkVariant": null, "sdkVersion": "dev", "platformName": "iOS", "scans": 208, "total_issues": 9568, "critical_issues": 0}, {"tenantName": "Evinced Dev Team", "email": "dmitrii.shatrov+ado@evinced.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "dev", "platformName": "Android", "scans": 208, "total_issues": 1872, "critical_issues": 832}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UiAutomator2", "sdkVersion": "1.41.0_RC12", "platformName": "Android", "scans": 188, "total_issues": 2949, "critical_issues": 48}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_PYTHON_SDK", "sdkVariant": "UiAutomator2", "sdkVersion": "1.24.0", "platformName": "Android", "scans": 181, "total_issues": 674, "critical_issues": 129}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UiAutomator2", "sdkVersion": "1.41.0_RC13_PR_400", "platformName": "Android", "scans": 140, "total_issues": 2667, "critical_issues": 16}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UiAutomator2", "sdkVersion": "1.41.0_RC14_PR_400", "platformName": "Android", "scans": 140, "total_issues": 2397, "critical_issues": 16}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UiAutomator2", "sdkVersion": "1.40.0_RC1_MOB-16748_fix_dynamic_fonts_PR_406", "platformName": "Android", "scans": 140, "total_issues": 2629, "critical_issues": 16}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "922eff48-df42-cd03-0d83-8f1b7efc2f5a", "sdkType": "APPIUM_PYTHON_SDK", "sdkVariant": "UIAutomator2", "sdkVersion": "1.24.0rc3", "platformName": "Android", "scans": 138, "total_issues": 756, "critical_issues": 75}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UiAutomator2", "sdkVersion": "1.41.0_RC13", "platformName": "Android", "scans": 113, "total_issues": 1900, "critical_issues": 76}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UiAutomator2", "sdkVersion": "1.40.0_RC1_MOB-16748-dynamic-fonts-tests_PR_404", "platformName": "Android", "scans": 109, "total_issues": 2343, "critical_issues": 12}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "922eff48-df42-cd03-0d83-8f1b7efc2f5a", "sdkType": "APPIUM_PYTHON_SDK", "sdkVariant": "XCUITest", "sdkVersion": "1.24.0rc2", "platformName": "iOS", "scans": 99, "total_issues": 547, "critical_issues": 34}, {"tenantName": "Huntington Bank", "email": null, "serviceAccountId": "5210a64a-a9bf-48e2-bc02-9475a988f631", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "uiautomator2", "sdkVersion": "1.38.0", "platformName": "Android", "scans": 92, "total_issues": 369, "critical_issues": 42}, {"tenantName": "Cigna", "email": "Sharvari.Patil@evernorth.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 88, "total_issues": 364, "critical_issues": 166}, {"tenantName": "Cigna", "email": "Rajbir.Kaur@evernorth.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "8.2.0", "platformName": "Android", "scans": 88, "total_issues": 601, "critical_issues": 26}, {"tenantName": "Cigna", "email": "Sharvari.Patil@evernorth.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 86, "total_issues": 285, "critical_issues": 16}, {"tenantName": "Sainsburys", "email": null, "serviceAccountId": "6719112e-f7a3-463f-8377-11e08f506952", "sdkType": "XCUI_SDK", "sdkVariant": null, "sdkVersion": "1.32.1", "platformName": "iOS", "scans": 84, "total_issues": 535, "critical_issues": 8}, {"tenantName": "Booking", "email": null, "serviceAccountId": "1c6676c0-d5aa-4fd4-95c5-d6b5f6625b1c", "sdkType": "XCUI_SDK", "sdkVariant": null, "sdkVersion": "1.32.1", "platformName": "iOS", "scans": 83, "total_issues": 21, "critical_issues": 3}, {"tenantName": "Expedia Group", "email": null, "serviceAccountId": "56cb6363-ce23-4077-93e9-a8912216e76f", "sdkType": "XCUI_SDK", "sdkVariant": null, "sdkVersion": "1.32.1", "platformName": "iOS", "scans": 79, "total_issues": 401, "critical_issues": 0}, {"tenantName": "Capital One", "email": "douglas.eadington@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 74, "total_issues": 531, "critical_issues": 33}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UiAutomator2", "sdkVersion": "1.41.0_RC15_PR_400", "platformName": "Android", "scans": 70, "total_issues": 1401, "critical_issues": 8}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UiAutomator2", "sdkVersion": "1.41.0_RC12_PR_400", "platformName": "Android", "scans": 70, "total_issues": 1164, "critical_issues": 8}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UiAutomator2", "sdkVersion": "1.41.0_RC16_PR_400", "platformName": "Android", "scans": 70, "total_issues": 1390, "critical_issues": 8}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "XCUITest", "sdkVersion": "1.40.0_RC1_MOB-16748-dynamic-fonts-tests_PR_404", "platformName": "iOS", "scans": 68, "total_issues": 274, "critical_issues": 108}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "XCUITest", "sdkVersion": "1.41.0_RC14_PR_400", "platformName": "iOS", "scans": 68, "total_issues": 254, "critical_issues": 72}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "XCUITest", "sdkVersion": "1.41.0_RC13_PR_400", "platformName": "iOS", "scans": 68, "total_issues": 254, "critical_issues": 72}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "XCUITest", "sdkVersion": "1.40.0_RC1_MOB-16748_fix_dynamic_fonts_PR_406", "platformName": "iOS", "scans": 68, "total_issues": 274, "critical_issues": 108}, {"tenantName": "Bell Media", "email": "jennifer.blair@bell.ca", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 67, "total_issues": 1216, "critical_issues": 780}, {"tenantName": "Microsoft", "email": "xinyicheng@microsoft.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 67, "total_issues": 1079, "critical_issues": 26}, {"tenantName": "Comcast", "email": null, "serviceAccountId": "82960d2c-7ecb-4f76-947d-330ee896f7b5", "sdkType": "XCUI_SDK", "sdkVariant": null, "sdkVersion": "1.32.0", "platformName": "iOS", "scans": 64, "total_issues": 544, "critical_issues": 0}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "922eff48-df42-cd03-0d83-8f1b7efc2f5a", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UIAutomator2", "sdkVersion": "1.41.0_RC15", "platformName": "Android", "scans": 63, "total_issues": 160, "critical_issues": 24}, {"tenantName": "Bell Media", "email": "shreya.s@bell.ca", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 60, "total_issues": 1314, "critical_issues": 742}, {"tenantName": "Fidelity Investments", "email": null, "serviceAccountId": "266fbf41-2386-430e-b452-75d45f275936", "sdkType": "WDIO_MOBILE_SDK", "sdkVariant": "XCUITest", "sdkVersion": "1.26.0", "platformName": "IOS", "scans": 58, "total_issues": 375, "critical_issues": 0}, {"tenantName": "Huntington Bank", "email": null, "serviceAccountId": "5210a64a-a9bf-48e2-bc02-9475a988f631", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "XCUITest", "sdkVersion": "1.38.0", "platformName": "iOS", "scans": 57, "total_issues": 245, "critical_issues": 61}, {"tenantName": "Capital One", "email": "ron.phung@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 56, "total_issues": 739, "critical_issues": 367}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_PYTHON_SDK", "sdkVariant": null, "sdkVersion": "1.24.0", "platformName": "Android", "scans": 54, "total_issues": 0, "critical_issues": 0}, {"tenantName": "Capital One", "email": "alexander.morozov@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 50, "total_issues": 321, "critical_issues": 1}, {"tenantName": "Sainsburys", "email": "Rebecca.WHalford@sainsburys.co.uk", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 50, "total_issues": 551, "critical_issues": 1}, {"tenantName": "Capital One", "email": "salman.jaher@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 49, "total_issues": 902, "critical_issues": 446}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UIAutomator2", "sdkVersion": "1.41.0_RC13_PR_400", "platformName": "Android", "scans": 48, "total_issues": 113, "critical_issues": 0}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UIAutomator2", "sdkVersion": "1.41.0_RC14_PR_400", "platformName": "Android", "scans": 48, "total_issues": 113, "critical_issues": 0}, {"tenantName": "Cigna", "email": "Rahul.Shivuni@evernorth.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 47, "total_issues": 219, "critical_issues": 4}, {"tenantName": "Capital One", "email": "luis.garcia6@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "8.3.1", "platformName": "Android", "scans": 46, "total_issues": 428, "critical_issues": 224}, {"tenantName": "Capital One", "email": "tatiana.diamantis@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.0.0", "platformName": "Android", "scans": 42, "total_issues": 443, "critical_issues": 203}, {"tenantName": "Costco", "email": "c_arteedevi@costco.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 42, "total_issues": 991, "critical_issues": 639}, {"tenantName": "Cigna", "email": "Prakash.Nallaswamy@evernorth.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "8.3.1", "platformName": "Android", "scans": 40, "total_issues": 362, "critical_issues": 248}, {"tenantName": "Sky UK", "email": "callum.bennett2@sky.uk", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 40, "total_issues": 906, "critical_issues": 373}, {"tenantName": "Chewy", "email": "cparadis@chewy.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 39, "total_issues": 1021, "critical_issues": 541}, {"tenantName": "Costco", "email": "c_aryandhankar@costco.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 38, "total_issues": 1017, "critical_issues": 645}, {"tenantName": "Booking", "email": "nofar.efraim@booking.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 38, "total_issues": 233, "critical_issues": 2}, {"tenantName": "Capital One", "email": "yurdakul.orhun@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.0.1", "platformName": "Android", "scans": 38, "total_issues": 359, "critical_issues": 181}, {"tenantName": "Capital One", "email": "kyoji.goto@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.0.0", "platformName": "iOS", "scans": 37, "total_issues": 197, "critical_issues": 6}, {"tenantName": "Huntington Bank", "email": null, "serviceAccountId": "5210a64a-a9bf-48e2-bc02-9475a988f631", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "XCUITest", "sdkVersion": "1.37.0", "platformName": "iOS", "scans": 37, "total_issues": 159, "critical_issues": 34}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "922eff48-df42-cd03-0d83-8f1b7efc2f5a", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UIAutomator2", "sdkVersion": "1.38.0", "platformName": "Android", "scans": 34, "total_issues": 255, "critical_issues": 9}, {"tenantName": "Amazon Blink", "email": "yuriy.lytovchenko@squad.tech", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 34, "total_issues": 233, "critical_issues": 132}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "XCUITest", "sdkVersion": "1.41.0_RC16_PR_400", "platformName": "iOS", "scans": 34, "total_issues": 127, "critical_issues": 36}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "XCUITest", "sdkVersion": "1.41.0_RC12_PR_400", "platformName": "iOS", "scans": 34, "total_issues": 127, "critical_issues": 36}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "XCUITest", "sdkVersion": "1.41.0_RC15_PR_400", "platformName": "iOS", "scans": 34, "total_issues": 127, "critical_issues": 36}, {"tenantName": "Capital One", "email": "roman.khzouz@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 32, "total_issues": 207, "critical_issues": 1}, {"tenantName": "Cigna", "email": "Anilkumar.MatadinVishwakarma@evernorth.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 31, "total_issues": 96, "critical_issues": 5}, {"tenantName": "Cigna", "email": "Erin.McDonald@evernorth.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 31, "total_issues": 111, "critical_issues": 1}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": null, "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UiAutomator2", "sdkVersion": "1.41.0_RC12", "platformName": "Android", "scans": 30, "total_issues": 672, "critical_issues": 0}, {"tenantName": "Amazon Blink", "email": "sishukla@amazon.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 29, "total_issues": 265, "critical_issues": 130}, {"tenantName": "Evinced Dev Team", "email": "quintin.balsdon@evinced.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 28, "total_issues": 671, "critical_issues": 392}, {"tenantName": "Cigna", "email": "Mohanshankar.Ramasamy@evernorth.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 28, "total_issues": 132, "critical_issues": 4}, {"tenantName": "Amazon Blink", "email": "guberans@amazon.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 28, "total_issues": 390, "critical_issues": 189}, {"tenantName": "Sky UK", "email": "santosh.behera@sky.uk", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.0.0", "platformName": "Android", "scans": 27, "total_issues": 439, "critical_issues": 316}, {"tenantName": "Capital One", "email": "mike.palarz@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 26, "total_issues": 384, "critical_issues": 246}, {"tenantName": "Capital One", "email": "charan.kotha@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 26, "total_issues": 203, "critical_issues": 138}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": null, "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UiAutomator2", "sdkVersion": "1.41.0_RC13_PR_400", "platformName": "Android", "scans": 24, "total_issues": 642, "critical_issues": 0}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UIAutomator2", "sdkVersion": "1.41.0_RC15_PR_400", "platformName": "Android", "scans": 24, "total_issues": 62, "critical_issues": 0}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UIAutomator2", "sdkVersion": "1.41.0_RC16_PR_400", "platformName": "Android", "scans": 24, "total_issues": 51, "critical_issues": 0}, {"tenantName": "American Airlines", "email": "soniya.hiremath@aa.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 24, "total_issues": 349, "critical_issues": 2}, {"tenantName": "Cigna", "email": null, "serviceAccountId": "44fe58ea-8667-46de-8d63-23d117e26785", "sdkType": "WDIO_MOBILE_SDK", "sdkVariant": "UiAutomator2", "sdkVersion": "1.27.0", "platformName": "Android", "scans": 24, "total_issues": 6, "critical_issues": 6}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": null, "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UiAutomator2", "sdkVersion": "1.40.0_RC1_MOB-16748_fix_dynamic_fonts_PR_406", "platformName": "Android", "scans": 24, "total_issues": 636, "critical_issues": 0}, {"tenantName": "Sky UK", "email": null, "serviceAccountId": "60ab2d2e-41be-429e-8fc4-5d40bee5fd1b", "sdkType": "XCUI_SDK", "sdkVariant": null, "sdkVersion": "1.32.1", "platformName": "iOS", "scans": 24, "total_issues": 51, "critical_issues": 0}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UIAutomator2", "sdkVersion": "1.41.0_RC14", "platformName": "Android", "scans": 24, "total_issues": 122, "critical_issues": 72}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UIAutomator2", "sdkVersion": "1.41.0_RC12_PR_400", "platformName": "Android", "scans": 24, "total_issues": 40, "critical_issues": 0}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": null, "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UiAutomator2", "sdkVersion": "1.41.0_RC14_PR_400", "platformName": "Android", "scans": 24, "total_issues": 576, "critical_issues": 0}, {"tenantName": "Cigna", "email": "Casey.Boyett@evernorth.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 23, "total_issues": 497, "critical_issues": 285}, {"tenantName": "Booking", "email": "marco.plasmati@booking.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 22, "total_issues": 353, "critical_issues": 214}, {"tenantName": "Cigna", "email": "Mohanshankar.Ramasamy@evernorth.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 22, "total_issues": 364, "critical_issues": 195}, {"tenantName": "Amazon Blink", "email": "oleh.diliahin@squad.tech", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 22, "total_issues": 72, "critical_issues": 5}, {"tenantName": "Cigna", "email": null, "serviceAccountId": "44fe58ea-8667-46de-8d63-23d117e26785", "sdkType": "WDIO_MOBILE_SDK", "sdkVariant": "XCUITest", "sdkVersion": "1.27.0", "platformName": "iOS", "scans": 22, "total_issues": 31, "critical_issues": 31}, {"tenantName": "Amazon Blink", "email": "sishukla@amazon.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 21, "total_issues": 74, "critical_issues": 10}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "922eff48-df42-cd03-0d83-8f1b7efc2f5a", "sdkType": "APPIUM_PYTHON_SDK", "sdkVariant": "XCUITest", "sdkVersion": "1.24.0rc3", "platformName": "iOS", "scans": 20, "total_issues": 87, "critical_issues": 7}, {"tenantName": "Progressive", "email": "MATTHEW_D_JONES@progressive.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 20, "total_issues": 336, "critical_issues": 239}, {"tenantName": "Costco", "email": "c_kartikaymishra@costco.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 20, "total_issues": 117, "critical_issues": 0}, {"tenantName": "Capital One", "email": "caroline.kumpa@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "8.3.1", "platformName": "Android", "scans": 20, "total_issues": 408, "critical_issues": 270}, {"tenantName": "Capital One", "email": "harrison.katz@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.0", "platformName": "Android", "scans": 20, "total_issues": 223, "critical_issues": 169}, {"tenantName": "Evinced Support", "email": null, "serviceAccountId": null, "sdkType": "WDIO_MOBILE_SDK", "sdkVariant": "UiAutomator2", "sdkVersion": "1.26.0", "platformName": "Android", "scans": 19, "total_issues": 19, "critical_issues": 0}, {"tenantName": "Bank of Ireland", "email": "hanna_palac@epam.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 19, "total_issues": 671, "critical_issues": 378}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": null, "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UiAutomator2", "sdkVersion": "1.40.0_RC1_MOB-16748-dynamic-fonts-tests_PR_404", "platformName": "Android", "scans": 18, "total_issues": 540, "critical_issues": 0}, {"tenantName": "Sky UK", "email": "kelly.ho@sky.uk", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 18, "total_issues": 371, "critical_issues": 197}, {"tenantName": "Capital One", "email": "miguel.gomezrivero@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 18, "total_issues": 70, "critical_issues": 0}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_PYTHON_SDK", "sdkVariant": null, "sdkVersion": "1.24.0", "platformName": "iOS", "scans": 18, "total_issues": 36, "critical_issues": 0}, {"tenantName": "BECU", "email": "fred.muyumba@becu.org", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 18, "total_issues": 36, "critical_issues": 0}, {"tenantName": "Evinced Demo Account", "email": "david.martin@evinced.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 17, "total_issues": 369, "critical_issues": 140}, {"tenantName": "Cigna", "email": "Mohanshankar.Ramasamy@evernorth.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "8.3.1", "platformName": "iOS", "scans": 17, "total_issues": 53, "critical_issues": 4}, {"tenantName": "Amazon Blink", "email": "pmthuk@amazon.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.0.1", "platformName": "iOS", "scans": 17, "total_issues": 90, "critical_issues": 12}, {"tenantName": "Amazon Blink", "email": "oleh.morozov@squad.tech", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 16, "total_issues": 310, "critical_issues": 162}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UIAutomator2", "sdkVersion": "1.41.0_RC12", "platformName": "Android", "scans": 16, "total_issues": 19, "critical_issues": 0}, {"tenantName": "Evinced Demo Account", "email": "max.dobeck+demotenant@evinced.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.0", "platformName": "Android", "scans": 16, "total_issues": 250, "critical_issues": 113}, {"tenantName": "Cigna", "email": "Erin.McDonald@evernorth.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 16, "total_issues": 104, "critical_issues": 52}, {"tenantName": "Maximus", "email": "ShalinaNasrin@maximus.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 16, "total_issues": 232, "critical_issues": 101}, {"tenantName": "Evinced Demo Account", "email": "chris.keene@evinced.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 16, "total_issues": 406, "critical_issues": 150}, {"tenantName": "Capital One", "email": "daniel.zhang3@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 15, "total_issues": 256, "critical_issues": 178}, {"tenantName": "Costco", "email": "c_aryandhankar@costco.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "8.3.1", "platformName": "Android", "scans": 15, "total_issues": 335, "critical_issues": 233}, {"tenantName": "Capital One", "email": "jennifer.wu@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 15, "total_issues": 210, "critical_issues": 84}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UIAutomator2", "sdkVersion": "1.40.0_RC1_MOB-16748-dynamic-fonts-tests", "platformName": "Android", "scans": 14, "total_issues": 2, "critical_issues": 0}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UIAutomator2", "sdkVersion": "1.41.0_RC15", "platformName": "Android", "scans": 14, "total_issues": 8, "critical_issues": 0}, {"tenantName": "Amazon Blink", "email": "tthama@amazon.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "8.3.1", "platformName": "iOS", "scans": 14, "total_issues": 134, "critical_issues": 12}, {"tenantName": "Capital One", "email": "stephen.mckillop@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 14, "total_issues": 50, "critical_issues": 2}, {"tenantName": "Capital One", "email": "vikas.shah@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 13, "total_issues": 74, "critical_issues": 2}, {"tenantName": "Cigna", "email": "Tejaswini.Mylaram@evernorth.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 13, "total_issues": 41, "critical_issues": 3}, {"tenantName": "Evinced Dev Team", "email": "quintin.balsdon@evinced.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 13, "total_issues": 133, "critical_issues": 14}, {"tenantName": "Capital One", "email": "andrew.januszko@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "8.3.1", "platformName": "iOS", "scans": 12, "total_issues": 76, "critical_issues": 0}, {"tenantName": "Capital One", "email": "jithin.james@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.0", "platformName": "iOS", "scans": 12, "total_issues": 35, "critical_issues": 0}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": null, "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UiAutomator2", "sdkVersion": "1.41.0_RC12_PR_400", "platformName": "Android", "scans": 12, "total_issues": 276, "critical_issues": 0}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_PYTHON_SDK", "sdkVariant": null, "sdkVersion": "1.24.0rc2", "platformName": "Android", "scans": 12, "total_issues": 0, "critical_issues": 0}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": null, "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UiAutomator2", "sdkVersion": "1.41.0_RC16_PR_400", "platformName": "Android", "scans": 12, "total_issues": 342, "critical_issues": 0}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": null, "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UiAutomator2", "sdkVersion": "1.41.0_RC15_PR_400", "platformName": "Android", "scans": 12, "total_issues": 342, "critical_issues": 0}, {"tenantName": "Capital One", "email": "nicholas.dellavalle@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 12, "total_issues": 47, "critical_issues": 5}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": null, "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UiAutomator2", "sdkVersion": "1.41.0_RC13", "platformName": "Android", "scans": 12, "total_issues": 258, "critical_issues": 0}, {"tenantName": "Cigna", "email": "Stephen.McLaughlin@evernorth.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 11, "total_issues": 138, "critical_issues": 107}, {"tenantName": "Capital One", "email": "john.gitterman@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 11, "total_issues": 56, "critical_issues": 1}, {"tenantName": "Auticon", "email": "francesco.manera@auticon.it", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 11, "total_issues": 239, "critical_issues": 89}, {"tenantName": "Capital One", "email": "aldwin.pagulayan@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 11, "total_issues": 63, "critical_issues": 2}, {"tenantName": "Evinced Dev Team", "email": "andrii.bofanov@evinced.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.0", "platformName": "Android", "scans": 11, "total_issues": 124, "critical_issues": 64}, {"tenantName": "Capital One", "email": "mauricio.pimientasosa@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 10, "total_issues": 48, "critical_issues": 2}, {"tenantName": "Evinced Support", "email": null, "serviceAccountId": "b83b5251-b069-4b24-b89a-273a9bdc3a3a", "sdkType": "ESPRESSO_SDK", "sdkVariant": null, "sdkVersion": "1.31.0", "platformName": "Android", "scans": 10, "total_issues": 106, "critical_issues": 0}, {"tenantName": "Capital One", "email": "Christopher.Cowdrey@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 10, "total_issues": 52, "critical_issues": 5}, {"tenantName": "Comcast", "email": "fghila689@cable.comcast.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 10, "total_issues": 38, "critical_issues": 1}, {"tenantName": "Capital One", "email": "russell.mirabelli@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 10, "total_issues": 94, "critical_issues": 49}, {"tenantName": "Costco", "email": "c_mmehetre@costco.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 10, "total_issues": 54, "critical_issues": 0}, {"tenantName": "Bell Media", "email": "patrick.del_rosario@bell.ca", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.0.2", "platformName": "Android", "scans": 10, "total_issues": 219, "critical_issues": 108}, {"tenantName": "Sky UK", "email": "jagadeeshwaran.muthiah@sky.uk", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 9, "total_issues": 44, "critical_issues": 9}, {"tenantName": "NatWest", "email": "parul.sharma@natwest.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 9, "total_issues": 43, "critical_issues": 0}, {"tenantName": "Amazon Blink", "email": "pmthuk@amazon.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.0.1", "platformName": "Android", "scans": 9, "total_issues": 272, "critical_issues": 84}, {"tenantName": "NatWest", "email": "krishna.karmegam@natwest.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.0.1", "platformName": "Android", "scans": 9, "total_issues": 98, "critical_issues": 78}, {"tenantName": "Amazon Blink", "email": "oleh.morozov@squad.tech", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 9, "total_issues": 33, "critical_issues": 1}, {"tenantName": "Booking", "email": "kajal.lalwani@booking.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.0.1", "platformName": "iOS", "scans": 9, "total_issues": 38, "critical_issues": 0}, {"tenantName": "Booking", "email": "komal.chopkar@booking.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.0.1", "platformName": "Android", "scans": 9, "total_issues": 152, "critical_issues": 111}, {"tenantName": "Evinced Dev Team", "email": "diana.gliniecka@evinced.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 8, "total_issues": 345, "critical_issues": 161}, {"tenantName": "Sky UK", "email": "santosh.behera@sky.uk", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.0.0", "platformName": "iOS", "scans": 8, "total_issues": 20, "critical_issues": 0}, {"tenantName": "Microsoft", "email": "priaverma@microsoft.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.0.1", "platformName": "Android", "scans": 8, "total_issues": 269, "critical_issues": 111}, {"tenantName": "Amazon Blink", "email": "hbgupta@amazon.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 8, "total_issues": 150, "critical_issues": 68}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "MCP_SERVER_MOBILE", "sdkVariant": "UIAutomator2", "sdkVersion": "0.1.14", "platformName": "Android", "scans": 8, "total_issues": 36, "critical_issues": 21}, {"tenantName": "Capital One", "email": "nathan.almeida@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 8, "total_issues": 82, "critical_issues": 44}, {"tenantName": "Capital One", "email": "kadeem.maragh@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 7, "total_issues": 211, "critical_issues": 102}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UIAutomator2", "sdkVersion": "1.40.0", "platformName": "Android", "scans": 7, "total_issues": 0, "critical_issues": 0}, {"tenantName": "Capital One", "email": "illia.zadorozhnyi@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 7, "total_issues": 40, "critical_issues": 11}, {"tenantName": "Lufthansa", "email": "lukasz.krause@lhsystems.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.0.1", "platformName": "Android", "scans": 7, "total_issues": 147, "critical_issues": 105}, {"tenantName": "Capital One", "email": "bhoomi.patel2@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "8.3.1", "platformName": "Android", "scans": 7, "total_issues": 83, "critical_issues": 37}, {"tenantName": "Costco", "email": "c_ashyam@costco.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 7, "total_issues": 146, "critical_issues": 84}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_PYTHON_SDK", "sdkVariant": null, "sdkVersion": "1.24.0rc3", "platformName": "Android", "scans": 6, "total_issues": 0, "critical_issues": 0}, {"tenantName": "Costco", "email": "c_mjee@costco.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "8.3.1", "platformName": "Android", "scans": 6, "total_issues": 80, "critical_issues": 36}, {"tenantName": "Amazon Blink", "email": "tthama@amazon.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "8.2.0", "platformName": "Android", "scans": 6, "total_issues": 96, "critical_issues": 15}, {"tenantName": "Capital One", "email": "Grey.mair@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "8.3.1", "platformName": "Android", "scans": 6, "total_issues": 86, "critical_issues": 72}, {"tenantName": "CreditOne", "email": "david.contreras@creditone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 5, "total_issues": 44, "critical_issues": 6}, {"tenantName": "Microsoft", "email": "zhenyuwang@microsoft.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 5, "total_issues": 98, "critical_issues": 62}, {"tenantName": "Evinced Dev Team", "email": "andrey.pelipets+123@evinced.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 5, "total_issues": 18, "critical_issues": 8}, {"tenantName": "Capital One", "email": "sarah.navis@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 5, "total_issues": 43, "critical_issues": 24}, {"tenantName": "Booking", "email": "komal.chopkar@booking.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.0.1", "platformName": "iOS", "scans": 5, "total_issues": 45, "critical_issues": 6}, {"tenantName": "Capital One", "email": "nicole.planeta@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.0.1", "platformName": "Android", "scans": 5, "total_issues": 54, "critical_issues": 39}, {"tenantName": "SAP", "email": "vigneshwaran.p@sap.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.0.2", "platformName": "Android", "scans": 5, "total_issues": 36, "critical_issues": 22}, {"tenantName": "Canal Plus", "email": "amelien.delahaie@canal-plus.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 5, "total_issues": 87, "critical_issues": 62}, {"tenantName": "GD", "email": null, "serviceAccountId": "6e143f73-586c-420b-bb47-31a1c7015439", "sdkType": "MCP_SERVER_MOBILE", "sdkVariant": "XCUITest", "sdkVersion": "0.1.15", "platformName": "iOS", "scans": 5, "total_issues": 71, "critical_issues": 2}, {"tenantName": "Evinced Dev Team", "email": "andrii.voropai@evinced.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1-test.gil-8", "platformName": "Android", "scans": 5, "total_issues": 78, "critical_issues": 24}, {"tenantName": "Capital One", "email": "nathan.almeida@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "8.3.1", "platformName": "Android", "scans": 5, "total_issues": 79, "critical_issues": 39}, {"tenantName": "Amazon Blink", "email": "agarwanm@amazon.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 5, "total_issues": 72, "critical_issues": 38}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "922eff48-df42-cd03-0d83-8f1b7efc2f5a", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UiAutomator2", "sdkVersion": "1.38.0", "platformName": "Android", "scans": 4, "total_issues": 55, "critical_issues": 0}, {"tenantName": "Capital One", "email": "aarush.patil1@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 4, "total_issues": 37, "critical_issues": 22}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UIAutomator2", "sdkVersion": "1.40.0_RC1_MOB-16748-dynamic-fonts-tests_PR_404", "platformName": "Android", "scans": 4, "total_issues": 120, "critical_issues": 0}, {"tenantName": "Booking", "email": "senry.xie@booking.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 4, "total_issues": 15, "critical_issues": 0}, {"tenantName": "Amazon Blink", "email": "agarwanm@amazon.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 4, "total_issues": 13, "critical_issues": 0}, {"tenantName": "Evinced Demo Account", "email": "kevin.berg@evinced.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 4, "total_issues": 91, "critical_issues": 39}, {"tenantName": "Bank of Ireland", "email": "norbert_eszes@epam.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 4, "total_issues": 22, "critical_issues": 0}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_PYTHON_SDK", "sdkVariant": null, "sdkVersion": "1.24.0rc2", "platformName": "iOS", "scans": 4, "total_issues": 8, "critical_issues": 0}, {"tenantName": "Huntington Bank", "email": "Alex.M.Halovanic@huntington.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 4, "total_issues": 80, "critical_issues": 49}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UIAutomator2", "sdkVersion": "1.40.0_RC1_MOB-16748_fix_dynamic_fonts_PR_406", "platformName": "Android", "scans": 4, "total_issues": 113, "critical_issues": 0}, {"tenantName": "Cigna", "email": "Jalli.VishnuVardhan@evernorth.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.0.1", "platformName": "iOS", "scans": 4, "total_issues": 9, "critical_issues": 0}, {"tenantName": "Capital One", "email": "barry.fawthrop@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 4, "total_issues": 19, "critical_issues": 6}, {"tenantName": "Capital One", "email": "hanyang.li@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 3, "total_issues": 29, "critical_issues": 4}, {"tenantName": "Bank of Ireland", "email": "dzianis_khatsuk@epam.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 3, "total_issues": 12, "critical_issues": 0}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": null, "sdkType": "MCP_SERVER_MOBILE", "sdkVariant": "XCUITest", "sdkVersion": "0.1.14", "platformName": "iOS", "scans": 3, "total_issues": 51, "critical_issues": 0}, {"tenantName": "GD", "email": null, "serviceAccountId": "6e143f73-586c-420b-bb47-31a1c7015439", "sdkType": "MCP_SERVER_MOBILE", "sdkVariant": "UIAutomator2", "sdkVersion": "0.1.14", "platformName": "Android", "scans": 3, "total_issues": 50, "critical_issues": 9}, {"tenantName": "Capital One", "email": "vy.nguyen2@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "8.3.1", "platformName": "Android", "scans": 3, "total_issues": 42, "critical_issues": 20}, {"tenantName": "NatWest", "email": "harpriya.chawla@natwest.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "8.1.1", "platformName": "iOS", "scans": 3, "total_issues": 38, "critical_issues": 23}, {"tenantName": "Bank of Ireland", "email": "wojciech_urzedowski@epam.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.0", "platformName": "iOS", "scans": 3, "total_issues": 43, "critical_issues": 0}, {"tenantName": "Evinced Demo Account", "email": "abigail.ofer@evinced.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 3, "total_issues": 26, "critical_issues": 2}, {"tenantName": "Capital One", "email": "cody.sutherland@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 3, "total_issues": 42, "critical_issues": 24}, {"tenantName": "Capital One", "email": "Ila.Torfin@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 3, "total_issues": 53, "critical_issues": 36}, {"tenantName": "Pinterest", "email": null, "serviceAccountId": "deda62cc-c5b1-47b2-a64e-1fdf05361ba3", "sdkType": "MCP_SERVER_MOBILE", "sdkVariant": "XCUITest", "sdkVersion": "0.1.15", "platformName": "iOS", "scans": 3, "total_issues": 37, "critical_issues": 1}, {"tenantName": "Cigna", "email": "Rahul.Shivuni@evernorth.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.0.1", "platformName": "iOS", "scans": 3, "total_issues": 18, "critical_issues": 1}, {"tenantName": "Progressive", "email": null, "serviceAccountId": "e017c6ae-31c6-48e8-b9ed-373834aeee1f", "sdkType": "ESPRESSO_SDK", "sdkVariant": null, "sdkVersion": "1.31.0", "platformName": "Android", "scans": 3, "total_issues": 28, "critical_issues": 0}, {"tenantName": "Capital One", "email": "andrei.chernyshev@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 3, "total_issues": 102, "critical_issues": 51}, {"tenantName": "Lufthansa", "email": "karol.szewczak@lhsystems.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.0.1", "platformName": "iOS", "scans": 3, "total_issues": 8, "critical_issues": 0}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": null, "sdkType": "MCP_SERVER_MOBILE", "sdkVariant": "UIAutomator2", "sdkVersion": "0.1.14", "platformName": "Android", "scans": 3, "total_issues": 16, "critical_issues": 0}, {"tenantName": "Evinced Demo Account", "email": null, "serviceAccountId": "a51a27b1-d23f-96ea-5d12-0135e2700591", "sdkType": "MCP_SERVER_MOBILE", "sdkVariant": "UIAutomator2", "sdkVersion": "0.1.5", "platformName": "Android", "scans": 3, "total_issues": 57, "critical_issues": 9}, {"tenantName": "Capital One", "email": "BentonHoYin.Hui@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.0.2", "platformName": "iOS", "scans": 2, "total_issues": 9, "critical_issues": 0}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": null, "sdkType": "MCP_SERVER_MOBILE", "sdkVariant": "XCUITest", "sdkVersion": "0.1.15-rc2", "platformName": "iOS", "scans": 2, "total_issues": 2, "critical_issues": 2}, {"tenantName": "Evinced Dev Team", "email": "gil.becker@evinced.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1-test.gil-7", "platformName": "Android", "scans": 2, "total_issues": 6, "critical_issues": 2}, {"tenantName": "Capital One", "email": "andrei.chernyshev@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.0.2", "platformName": "Android", "scans": 2, "total_issues": 25, "critical_issues": 4}, {"tenantName": "NatWest", "email": "vankadari.thejesh@natwest.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.0", "platformName": "iOS", "scans": 2, "total_issues": 10, "critical_issues": 1}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UIAutomator2", "sdkVersion": "1.40.0_RC1_MOB-16748_fix_dynamic_fonts", "platformName": "Android", "scans": 2, "total_issues": 1, "critical_issues": 0}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "922eff48-df42-cd03-0d83-8f1b7efc2f5a", "sdkType": "APPIUM_PYTHON_SDK", "sdkVariant": "XCUITest", "sdkVersion": "1.24.0", "platformName": "iOS", "scans": 2, "total_issues": 32, "critical_issues": 0}, {"tenantName": "Capital One", "email": "junnan.shimizu@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "8.3.1", "platformName": "iOS", "scans": 2, "total_issues": 34, "critical_issues": 7}, {"tenantName": "Capital One", "email": null, "serviceAccountId": "0a501b7c-fb75-4831-8b83-818fd41f3d56", "sdkType": "XCUI_SDK", "sdkVariant": null, "sdkVersion": "1.32.0", "platformName": "iOS", "scans": 2, "total_issues": 0, "critical_issues": 0}, {"tenantName": "Bank of Ireland", "email": "daniel_zahoran@epam.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 2, "total_issues": 8, "critical_issues": 0}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "922eff48-df42-cd03-0d83-8f1b7efc2f5a", "sdkType": "APPIUM_PYTHON_SDK", "sdkVariant": "uiautomator2", "sdkVersion": "1.24.0rc2", "platformName": "Android", "scans": 2, "total_issues": 24, "critical_issues": 4}, {"tenantName": "Capital One", "email": "alexander.morozov@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 2, "total_issues": 66, "critical_issues": 38}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UIAutomator2", "sdkVersion": "1.41.0_RC16", "platformName": "Android", "scans": 2, "total_issues": 4, "critical_issues": 0}, {"tenantName": "Costco", "email": "c_artikumari@costco.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.0", "platformName": "Android", "scans": 2, "total_issues": 48, "critical_issues": 32}, {"tenantName": "Chewy", "email": "aderhartun@chewy.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 2, "total_issues": 23, "critical_issues": 2}, {"tenantName": "Amazon Blink", "email": "pmthuk@amazon.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 2, "total_issues": 79, "critical_issues": 36}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_PYTHON_SDK", "sdkVariant": null, "sdkVersion": "1.24.0rc3", "platformName": "iOS", "scans": 2, "total_issues": 4, "critical_issues": 0}, {"tenantName": "Evinced Dev Team", "email": "gil.becker@evinced.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1-test.gil-2", "platformName": "Android", "scans": 2, "total_issues": 6, "critical_issues": 2}, {"tenantName": "Collective Health", "email": "kevin.berg@evinced.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 2, "total_issues": 70, "critical_issues": 24}, {"tenantName": "Evinced Dev Team", "email": "iuliia.smirnova+multiplejira@evinced.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 2, "total_issues": 42, "critical_issues": 30}, {"tenantName": "HCAHealthcare", "email": "NZU4238@hca.corpad.net", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 2, "total_issues": 50, "critical_issues": 0}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "MCP_SERVER_MOBILE", "sdkVariant": "XCUITest", "sdkVersion": "0.1.14", "platformName": "iOS", "scans": 2, "total_issues": 20, "critical_issues": 0}, {"tenantName": "Evinced Dev Team", "email": "denys.hodovaniuk@evinced.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 1, "total_issues": 11, "critical_issues": 0}, {"tenantName": "Pinterest", "email": null, "serviceAccountId": "deda62cc-c5b1-47b2-a64e-1fdf05361ba3", "sdkType": "MCP_SERVER_MOBILE", "sdkVariant": "XCUITest", "sdkVersion": "0.1.15-rc2", "platformName": "iOS", "scans": 1, "total_issues": 17, "critical_issues": 0}, {"tenantName": "Evinced Dev Team", "email": "gil.becker@evinced.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1-test.gil-3", "platformName": "Android", "scans": 1, "total_issues": 3, "critical_issues": 1}, {"tenantName": "Capital One", "email": "earl.hill@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 1, "total_issues": 11, "critical_issues": 8}, {"tenantName": "TakeHomeTests", "email": "psagar001@gmail.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 1, "total_issues": 2, "critical_issues": 0}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "WDIO_MOBILE_SDK", "sdkVariant": "XCUITest", "sdkVersion": "1.27.0", "platformName": "iOS", "scans": 1, "total_issues": 13, "critical_issues": 0}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": null, "sdkType": "MCP_SERVER_MOBILE", "sdkVariant": "UIAutomator2", "sdkVersion": "0.1.15-rc2", "platformName": "Android", "scans": 1, "total_issues": 22, "critical_issues": 4}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": null, "sdkType": "MCP_SERVER_MOBILE", "sdkVariant": "UIAutomator2", "sdkVersion": "0.1.15", "platformName": "Android", "scans": 1, "total_issues": 22, "critical_issues": 4}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "WDIO_MOBILE_SDK", "sdkVariant": "XCUITest", "sdkVersion": "1.26.0", "platformName": "iOS", "scans": 1, "total_issues": 9, "critical_issues": 0}, {"tenantName": "Amazon Blink", "email": "lkushant@amazon.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "8.2.1", "platformName": "Android", "scans": 1, "total_issues": 10, "critical_issues": 4}, {"tenantName": "Sky UK", "email": "suyograjesh.khandekar@sky.uk", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 1, "total_issues": 3, "critical_issues": 1}, {"tenantName": "Evinced Dev Team", "email": "gil.becker@evinced.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1-test.gil-4", "platformName": "Android", "scans": 1, "total_issues": 3, "critical_issues": 1}, {"tenantName": "Cigna", "email": "Raymart.Amparo@evernorth.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.0.2", "platformName": "Android", "scans": 1, "total_issues": 8, "critical_issues": 6}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UiAutomator2", "sdkVersion": "1.41.0_RC14", "platformName": "Android", "scans": 1, "total_issues": 21, "critical_issues": 0}, {"tenantName": "Capital One", "email": "jiacheng.weng@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 1, "total_issues": 18, "critical_issues": 12}, {"tenantName": "Evinced Dev Team", "email": null, "serviceAccountId": "24b55a3c-4127-6d83-3fc5-decc0d717a33", "sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "XCUITest", "sdkVersion": "1.41.0_RC12", "platformName": "iOS", "scans": 1, "total_issues": 9, "critical_issues": 1}, {"tenantName": "Amazon Blink", "email": "guberans@amazon.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 1, "total_issues": 7, "critical_issues": 1}, {"tenantName": "Comcast", "email": "MWiltz001@cable.comcast.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1", "platformName": "Android", "scans": 1, "total_issues": 23, "critical_issues": 17}, {"tenantName": "Bank of Ireland", "email": "adam_monostori@epam.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 1, "total_issues": 3, "critical_issues": 0}, {"tenantName": "Evinced Dev Team", "email": "gil.becker@evinced.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1-test.gil-10", "platformName": "Android", "scans": 1, "total_issues": 3, "critical_issues": 1}, {"tenantName": "Cigna", "email": "Hung.Le@evernorth.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.0.2", "platformName": "Android", "scans": 1, "total_issues": 9, "critical_issues": 7}, {"tenantName": "Bank of Ireland", "email": "vladislav_shupikov@epam.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.0", "platformName": "iOS", "scans": 1, "total_issues": 7, "critical_issues": 2}, {"tenantName": "Capital One", "email": "Mykhaylo.Bulgakov@capitalone.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "iOS", "sdkVersion": "9.1.1", "platformName": "iOS", "scans": 1, "total_issues": 4, "critical_issues": 0}, {"tenantName": "Evinced Dev Team", "email": "gil.becker@evinced.com", "serviceAccountId": null, "sdkType": "MFA", "sdkVariant": "Android", "sdkVersion": "9.1.1-test.gil", "platformName": "Android", "scans": 1, "total_issues": 2, "critical_issues": 0}];
+const TIMESERIES = [{"label": "Apr 01", "tenants": 20, "users": 54, "scans": 38257, "issues": 64623, "critical": 6487}, {"label": "Apr 03", "tenants": 19, "users": 21, "scans": 7042, "issues": 37083, "critical": 2663}, {"label": "Apr 05", "tenants": 11, "users": 24, "scans": 3657, "issues": 10090, "critical": 2944}, {"label": "Apr 07", "tenants": 22, "users": 57, "scans": 39924, "issues": 98806, "critical": 7523}, {"label": "Apr 09", "tenants": 21, "users": 35, "scans": 35628, "issues": 86263, "critical": 4831}, {"label": "Apr 11", "tenants": 5, "users": 2, "scans": 7662, "issues": 14791, "critical": 977}, {"label": "Apr 13", "tenants": 23, "users": 33, "scans": 40779, "issues": 66020, "critical": 5814}, {"label": "Apr 15", "tenants": 11, "users": 9, "scans": 9208, "issues": 16243, "critical": 1119}];
+const HUBSPOT    = {"Amazon Blink": {"is_new": false, "renewal": null, "tickets": 2}, "American Airlines": {"is_new": false, "renewal": null, "tickets": 1}, "Auticon": {"is_new": false, "renewal": "2026-05-31", "tickets": 1}, "BECU": {"is_new": false, "renewal": null, "tickets": 1}, "Bank of Ireland": {"is_new": false, "renewal": null, "tickets": 1}, "Bell Media": {"is_new": false, "renewal": null, "tickets": 0}, "Booking": {"is_new": false, "renewal": null, "tickets": 1}, "Canal Plus": {"is_new": false, "renewal": null, "tickets": 0}, "Capital One": {"is_new": false, "renewal": null, "tickets": 4}, "Charter": {"is_new": false, "renewal": null, "tickets": 0}, "Chewy": {"is_new": false, "renewal": null, "tickets": 0}, "Cigna": {"is_new": false, "renewal": null, "tickets": 5}, "Collective Health": {"is_new": false, "renewal": null, "tickets": 0}, "Comcast": {"is_new": false, "renewal": null, "tickets": 0}, "Costco": {"is_new": false, "renewal": null, "tickets": 0}, "CreditOne": {"is_new": false, "renewal": null, "tickets": 0}, "Evinced Demo Account": {"is_new": false, "renewal": null, "tickets": 0}, "Evinced Dev Team": {"is_new": false, "renewal": null, "tickets": 0}, "Evinced Support": {"is_new": false, "renewal": null, "tickets": 0}, "Expedia Group": {"is_new": true, "renewal": null, "tickets": 0}, "Fidelity Investments": {"is_new": false, "renewal": null, "tickets": 4}, "GD": {"is_new": false, "renewal": null, "tickets": 0}, "HCAHealthcare": {"is_new": false, "renewal": null, "tickets": 0}, "Huntington Bank": {"is_new": false, "renewal": null, "tickets": 0}, "Lufthansa": {"is_new": false, "renewal": null, "tickets": 0}, "Maximus": {"is_new": false, "renewal": null, "tickets": 0}, "Microsoft": {"is_new": false, "renewal": null, "tickets": 0}, "NatWest": {"is_new": false, "renewal": null, "tickets": 0}, "Pinterest": {"is_new": false, "renewal": null, "tickets": 0}, "Progressive": {"is_new": false, "renewal": null, "tickets": 0}, "SAP": {"is_new": false, "renewal": null, "tickets": 1}, "Sainsburys": {"is_new": false, "renewal": null, "tickets": 0}, "Sky UK": {"is_new": false, "renewal": null, "tickets": 3}, "Subway": {"is_new": false, "renewal": null, "tickets": 0}, "TakeHomeTests": {"is_new": false, "renewal": null, "tickets": 0}};
+const SDK_TYPES  = [{"sdkType": "ESPRESSO_SDK", "sdkVariant": null, "scans": 95039}, {"sdkType": "WDIO_MOBILE_SDK", "sdkVariant": "XCUITest", "scans": 35124}, {"sdkType": "WDIO_MOBILE_SDK", "sdkVariant": "UiAutomator2", "scans": 29463}, {"sdkType": "WDIO_MOBILE_SDK", "sdkVariant": "UIAutomator2", "scans": 14364}, {"sdkType": "XCUISDK", "sdkVariant": null, "scans": 12330}, {"sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UiAutomator2", "scans": 5923}, {"sdkType": "XCUI_SDK", "sdkVariant": null, "scans": 4831}, {"sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "XCUITest", "scans": 4436}, {"sdkType": "MFA", "sdkVariant": "Android", "scans": 1988}, {"sdkType": "MFA", "sdkVariant": "iOS", "scans": 1002}, {"sdkType": "APPIUM_PYTHON_SDK", "sdkVariant": "UIAutomator2", "scans": 977}, {"sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "UIAutomator2", "scans": 844}, {"sdkType": "APPIUM_PYTHON_SDK", "sdkVariant": "UiAutomator2", "scans": 181}, {"sdkType": "APPIUM_PYTHON_SDK", "sdkVariant": "XCUITest", "scans": 121}, {"sdkType": "APPIUM_PYTHON_SDK", "sdkVariant": null, "scans": 96}, {"sdkType": "APPIUM_JAVA_SDK", "sdkVariant": "uiautomator2", "scans": 92}, {"sdkType": "MCP_SERVER_MOBILE", "sdkVariant": "UIAutomator2", "scans": 19}, {"sdkType": "MCP_SERVER_MOBILE", "sdkVariant": "XCUITest", "scans": 16}, {"sdkType": "APPIUM_PYTHON_SDK", "sdkVariant": "uiautomator2", "scans": 2}];
+// Current month (April 2026): 2 MFA/Mobile tickets by subject/type
+const TICKET_LABELS = ["Mobile Flow Analyzer Dashboard", "Mobile SDK Dashboard"];
+const TICKET_VALUES = [1, 1];
+const CURRENT_MONTH_TICKETS = 2;
+
+// ── STATE ─────────────────────────────────────────────────────────
+let sortKey='scans', sortDir=-1, PAGE=1;
+const PER_PAGE=20;
+let lastRows=[];
+const CHARTS={};
+
+// ── HELPERS ───────────────────────────────────────────────────────
+// Unified user identifier: email preferred, serviceAccountId fallback
+function userId(r) { return r.email || r.serviceAccountId || null; }
+
+function normPlatform(p) {
+  const s=(p||'').toLowerCase();
+  if(s.includes('ios')||s.includes('xcui')) return 'ios';
+  return 'android';
+}
+
+function getF() {
+  return {
+    product:  document.getElementById('f-product').value,
+    tenant:   document.getElementById('f-tenant').value,
+    sdkType:  document.getElementById('f-sdktype').value,
+    sdkVer:   document.getElementById('f-sdkver').value,
+    platform: document.getElementById('f-platform').value,
+  };
+}
+
+function filterRows(f) {
+  return RAW_ROWS.filter(r => {
+    if (f.product === 'mfa' && r.sdkType !== 'MFA')  return false;
+    if (f.product === 'sdk' && r.sdkType === 'MFA')  return false;
+    if (f.tenant  && r.tenantName !== f.tenant)       return false;
+    if (f.sdkType && r.sdkType    !== f.sdkType)      return false;
+    if (f.sdkVer  && r.sdkVersion !== f.sdkVer)       return false;
+    if (f.platform && normPlatform(r.platformName) !== f.platform) return false;
+    return true;
+  });
+}
+
+// ── KPIs ─────────────────────────────────────────────────────────
+function updateKPIs(rows) {
+  const scans    = rows.reduce((s,r) => s + r.scans, 0);
+  const issues   = rows.reduce((s,r) => s + r.total_issues, 0);
+  const critical = rows.reduce((s,r) => s + r.critical_issues, 0);
+  // Users = distinct (email || serviceAccountId)
+  const users    = new Set(rows.map(userId).filter(Boolean)).size;
+  const tenants  = new Set(rows.map(r => r.tenantName)).size;
+
+  document.getElementById('k-tenants').textContent  = tenants.toLocaleString();
+  document.getElementById('k-tenants-sub').textContent = `of ${new Set(RAW_ROWS.map(r=>r.tenantName)).size} total`;
+  document.getElementById('k-users').textContent    = users.toLocaleString();
+  document.getElementById('k-users-sub').textContent= rows.some(r=>r.sdkType!=='MFA') ? 'email + service account' : 'unique emails';
+  document.getElementById('k-scans').textContent    = scans.toLocaleString();
+  document.getElementById('k-scans-sub').textContent= 'last 14 days · prod';
+  document.getElementById('k-issues').textContent   = scans ? (issues/scans).toFixed(2) : '—';
+  document.getElementById('k-issues-sub').textContent = issues.toLocaleString() + ' total issues';
+  document.getElementById('k-crit').textContent     = scans ? (critical/scans).toFixed(2) : '—';
+  document.getElementById('k-crit-sub').textContent = critical.toLocaleString() + ' total critical';
+}
+
+// ── CHARTS ────────────────────────────────────────────────────────
+const CC = {
+  blue:   { border:'#3B82F6', bg:'rgba(59,130,246,0.12)'   },
+  teal:   { border:'#0D9488', bg:'rgba(13,148,136,0.12)'   },
+  indigo: { border:'#4F46E5', bg:'rgba(79,70,229,0.12)'    },
+  amber:  { border:'#D97706', bg:'rgba(245,158,11,0.12)'   },
+  red:    { border:'#EF4444', bg:'rgba(239,68,68,0.12)'    },
+};
+const SDK_COLORS = ['#6D28D9','#3B82F6','#10B981','#F59E0B','#EF4444','#8B5CF6','#06B6D4','#EC4899'];
+
+function mkLine(id, label, c) {
+  return new Chart(document.getElementById(id), {
+    type:'line', data:{ labels:[], datasets:[{ label, data:[], backgroundColor:c.bg, borderColor:c.border, borderWidth:2, tension:0.4, pointRadius:3, fill:true }] },
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{ backgroundColor:'#1E293B', titleFont:{size:11}, bodyFont:{size:11}, padding:8, cornerRadius:6 } },
+      scales:{ x:{ grid:{display:false}, ticks:{font:{size:10},color:'#94A3B8'} },
+                y:{ grid:{color:'#F1F5F9'}, ticks:{font:{size:10},color:'#94A3B8'}, beginAtZero:true } } }
+  });
+}
+
+function mkBar(id, label, c) {
+  return new Chart(document.getElementById(id), {
+    type:'bar', data:{ labels:[], datasets:[{ label, data:[], backgroundColor:c.bg, borderColor:c.border, borderWidth:1 }] },
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{ backgroundColor:'#1E293B', titleFont:{size:11}, bodyFont:{size:11}, padding:8, cornerRadius:6 } },
+      scales:{ x:{ grid:{display:false}, ticks:{font:{size:10},color:'#94A3B8'} },
+                y:{ grid:{color:'#F1F5F9'}, ticks:{font:{size:10},color:'#94A3B8'}, beginAtZero:true } } }
+  });
+}
+
+function initCharts() {
+  CHARTS.tenants = mkLine('ch-tenants', 'Active Tenants', CC.blue);
+  CHARTS.scans   = mkBar('ch-scans',   'Total Scans',    CC.indigo);
+  CHARTS.users   = mkLine('ch-users',  'Active Users',   CC.teal);
+  CHARTS.issues  = mkLine('ch-issues', 'Avg Issues/Scan',CC.amber);
+
+  // HubSpot tickets — current month horizontal bar, color-coded by volume
+  const PIE_COLORS = ['rgba(109,40,217,0.75)','rgba(59,130,246,0.75)','rgba(16,185,129,0.75)','rgba(245,158,11,0.75)'];
+  const PIE_BORDERS = ['#6D28D9','#3B82F6','#10B981','#F59E0B'];
+  CHARTS.tickets = new Chart(document.getElementById('ch-tickets'), {
+    type: 'pie',
+    data: {
+      labels: TICKET_LABELS,
+      datasets: [{
+        data: TICKET_VALUES,
+        backgroundColor: TICKET_LABELS.map((_,i) => PIE_COLORS[i % PIE_COLORS.length]),
+        borderColor:     TICKET_LABELS.map((_,i) => PIE_BORDERS[i % PIE_BORDERS.length]),
+        borderWidth: 2,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position:'bottom', labels:{ font:{size:10}, padding:10, boxWidth:12 } },
+        tooltip: { backgroundColor:'#1E293B', bodyFont:{size:11}, padding:8, cornerRadius:6,
+                   callbacks:{ label: ctx => ` ${ctx.label}: ${ctx.parsed} ticket${ctx.parsed !== 1 ? 's' : ''}` } }
+      }
+    }
+  });
+
+  // SDK donut
+  const sdkLabels = SDK_TYPES.map(s => s.sdkType + (s.sdkVariant && s.sdkVariant !== 'null' ? ' / '+s.sdkVariant : ''));
+  CHARTS.sdk = new Chart(document.getElementById('ch-sdk'), {
+    type:'doughnut',
+    data:{ labels:sdkLabels, datasets:[{ data:SDK_TYPES.map(s=>s.scans), backgroundColor:SDK_COLORS, borderWidth:2 }] },
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{ position:'right', labels:{ font:{size:9}, padding:8, boxWidth:10 } },
+                 tooltip:{ callbacks:{ label: ctx => ` ${ctx.label}: ${ctx.parsed.toLocaleString()} scans` } } } }
+  });
+}
+
+function updateCharts(f) {
+  const labels = TIMESERIES.map(t => t.label);
+  const ts = TIMESERIES;
+  function upd(ch, vals) { ch.data.labels=labels; ch.data.datasets[0].data=vals; ch.update('none'); }
+  upd(CHARTS.tenants, ts.map(t => t.tenants));
+  upd(CHARTS.users,   ts.map(t => t.users));
+  upd(CHARTS.scans,   ts.map(t => t.scans));
+  upd(CHARTS.issues,  ts.map(t => t.scans ? +(t.issues/t.scans).toFixed(2) : 0));
+  // tickets chart is static (HubSpot data)
+}
+
+// ── TABLE ─────────────────────────────────────────────────────────
+function setSort(col) {
+  if(sortKey===col) sortDir*=-1; else {sortKey=col; sortDir=-1;}
+  renderTable(lastRows);
+}
+
+function renderTable(rows) {
+  lastRows = rows;
+  const enriched = rows.map(r => ({
+    ...r,
+    user_id:    userId(r),
+    avg_issues: r.scans ? +(r.total_issues/r.scans).toFixed(2) : 0,
+    avg_crit:   r.scans ? +(r.critical_issues/r.scans).toFixed(2) : 0,
+  }));
+  const sorted = [...enriched].sort((a,b) => {
+    const av=a[sortKey], bv=b[sortKey];
+    return (typeof av==='string' ? (av||'').localeCompare(bv||'') : (av||0)-(bv||0)) * sortDir;
+  });
+  const total=sorted.length, s=(PAGE-1)*PER_PAGE, e=Math.min(s+PER_PAGE,total);
+  const page=sorted.slice(s,e);
+  document.getElementById('tbl-count').textContent = total.toLocaleString()+' rows';
+  document.getElementById('tbl-info').textContent  = total ? `Showing ${s+1}–${e} of ${total.toLocaleString()}` : 'No data';
+
+  const pBadge  = p => p==='MFA' ? '<span class="badge b-mfa">MFA</span>' : '<span class="badge b-sdk">SDK</span>';
+  const plBadge = p => (p||'').toLowerCase().includes('ios') ? '<span class="badge b-ios">iOS</span>' : '<span class="badge b-android">Android</span>';
+  const none = '<span class="b-none">—</span>';
+
+  // Per-tenant active user counts (email OR serviceAccountId)
+  const tenantUsers = {};
+  RAW_ROWS.forEach(row => {
+    const uid = userId(row);
+    if (uid) {
+      if (!tenantUsers[row.tenantName]) tenantUsers[row.tenantName] = new Set();
+      tenantUsers[row.tenantName].add(uid);
+    }
+  });
+
+  document.getElementById('tbl-body').innerHTML = page.map(r => {
+    const hs = HUBSPOT[r.tenantName] || {};
+    const uid = r.user_id;
+    const activeUsers = tenantUsers[r.tenantName] ? tenantUsers[r.tenantName].size : 0;
+
+    // User display: show email trimmed, or SA id trimmed, or "automated"
+    let userDisplay;
+    if (r.email) {
+      userDisplay = r.email.length > 28 ? r.email.slice(0,25)+'…' : r.email;
+    } else if (r.serviceAccountId) {
+      userDisplay = `<span style="font-size:10px;color:#64748B">${r.serviceAccountId.slice(0,8)}…</span>`;
+    } else {
+      userDisplay = '<span style="color:#CBD5E1;font-style:italic;font-size:10px">automated</span>';
+    }
+
+    // Renewal badge
+    let renewalCell = none;
+    if (hs.renewal) {
+      const d = new Date(hs.renewal);
+      const mo = d.toLocaleString('en-US',{month:'short'});
+      const yr = d.getFullYear();
+      const daysLeft = Math.ceil((d - new Date()) / 86400000);
+      const color = daysLeft <= 30 ? '#EF4444' : daysLeft <= 60 ? '#F59E0B' : '#10B981';
+      renewalCell = `<span style="color:${color};font-weight:700;font-size:11px">${mo} ${yr}</span>`;
+    }
+
+    // Tickets badge
+    let ticketCell;
+    const tickets = hs.tickets;
+    if (!tickets) {
+      ticketCell = `<span style="color:var(--faint);font-size:11px">0</span>`;
+    } else {
+      const tc = tickets >= 5 ? '#EF4444' : tickets >= 3 ? '#F59E0B' : '#10B981';
+      ticketCell = `<span style="color:${tc};font-weight:700">${tickets}</span>`;
+    }
+
+    return `<tr>
+      <td class="mono">${userDisplay}</td>
+      <td><strong>${r.tenantName}</strong></td>
+      <td>${pBadge(r.sdkType)}</td>
+      <td class="mono">${r.sdkType}</td>
+      <td class="mono" style="color:var(--muted)">${r.sdkVariant||'—'}</td>
+      <td class="mono" style="color:var(--muted)">${r.sdkVersion||'—'}</td>
+      <td>${plBadge(r.platformName)}</td>
+      <td class="num">${r.scans.toLocaleString()}</td>
+      <td class="num-muted">${r.total_issues.toLocaleString()}</td>
+      <td class="num-muted" style="${r.critical_issues>0?'color:#EF4444;font-weight:600':''}">${r.critical_issues.toLocaleString()}</td>
+      <td class="num-muted">${r.avg_issues}</td>
+      <td class="num-muted">${r.avg_crit}</td>
+      <td class="center" style="color:#0D9488;font-weight:700">${activeUsers}</td>
+      <td class="center">${hs.is_new ? '<span style="background:#DCFCE7;color:#166534;font-size:10px;font-weight:700;padding:2px 7px;border-radius:9px">NEW</span>' : none}</td>
+      <td class="center">${renewalCell}</td>
+      <td class="center">${ticketCell}</td>
+    </tr>`;
+  }).join('');
+
+  const pages=Math.ceil(total/PER_PAGE), pag=document.getElementById('tbl-pag');
+  pag.innerHTML='';
+  if(pages>1){
+    const b=(txt,fn,active,dis)=>{ const el=document.createElement('button'); el.className='pag-btn'+(active?' active':''); el.textContent=txt; el.disabled=!!dis; el.onclick=fn; pag.appendChild(el); };
+    b('‹',()=>{PAGE--;renderTable(lastRows);},false,PAGE<=1);
+    for(let i=Math.max(1,PAGE-2);i<=Math.min(pages,PAGE+2);i++) b(i,(p=>()=>{PAGE=p;renderTable(lastRows);})(i),i===PAGE);
+    b('›',()=>{PAGE++;renderTable(lastRows);},false,PAGE>=pages);
+  }
+}
+
+// ── EXPORT ────────────────────────────────────────────────────────
+function exportCSV() {
+  const hdr = ['User (Email/SA)','Tenant','Product','SDKType','SDKVariant','SDKVersion','Platform','Scans','TotalIssues','CriticalIssues','AvgIssues/Scan','AvgCritical/Scan','NewTenant','UpcomingRenewal','SupportTickets'];
+  const data = lastRows.map(r => {
+    const hs = HUBSPOT[r.tenantName] || {};
+    return [r.email||r.serviceAccountId||'',r.tenantName,r.sdkType==='MFA'?'Mobile MFA':'Mobile SDK',r.sdkType,r.sdkVariant||'',r.sdkVersion||'',r.platformName||'',r.scans,r.total_issues,r.critical_issues,r.scans?(r.total_issues/r.scans).toFixed(2):0,r.scans?(r.critical_issues/r.scans).toFixed(2):0,hs.is_new?'Yes':'No',hs.renewal||'',hs.tickets!=null?hs.tickets:''];
+  });
+  const csv=[hdr,...data].map(r=>r.map(v=>`"${v}"`).join(',')).join('\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download='evinced-mobile-dashboard.csv'; a.click();
+}
+
+// ── MAIN ──────────────────────────────────────────────────────────
+function applyFilters() {
+  const f = getF();
+  const filtered = filterRows(f);
+  PAGE = 1;
+  updateKPIs(filtered);
+  updateCharts(f);
+  renderTable(filtered);
+}
+
+function resetFilters() {
+  ['f-product','f-tenant','f-sdktype','f-sdkver','f-platform'].forEach(id => {
+    document.getElementById(id).value = id==='f-product' ? 'all' : '';
+  });
+  applyFilters();
+}
+
+initCharts();
+applyFilters();
+</script>
+</body>
+</html>
